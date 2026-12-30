@@ -2,6 +2,10 @@
 
 This file records public releases. Private development history before the first public release is intentionally not included.
 
+## [1.4.0.2] - 2026-12-30 (PatrickStarM fork)
+
+- Fix plugin load failure with four-segment fork versions: store version validation now accepts 1.4.0.x.
+
 ## [1.4.0.1] - 2026-12-30 (PatrickStarM fork)
 
 - Fork wiring release based on upstream v1.4.0. Installer, self-update and source URLs now point to PatrickStarM/onebox v1.0.16.1 and PatrickStarM/komari-plugin-kns.

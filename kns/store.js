@@ -319,7 +319,8 @@ function createStore(storageDir) {
 
   function preparePluginVersion(state, currentVersion) {
     const requested = String(currentVersion || "");
-    const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+    // PatrickStarM fork versions append a fourth segment (1.4.0.1).
+    const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$/;
     const requestedMatch = versionPattern.exec(requested);
     if (!requestedMatch) throw new Error("Current plugin version is invalid.");
     const previous = String(state.pluginVersion || "");
