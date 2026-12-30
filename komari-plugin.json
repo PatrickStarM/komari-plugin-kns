@@ -9,7 +9,7 @@
     "en": "Manage OneBox proxy nodes including Tsubasa by machine, install protocols with a three-step wizard, automatically select TLS/QUIC domains, and publish token-protected Mihomo, sing-box, and multi-client subscriptions."
   },
   "author": "ajax",
-  "version": "1.4.1",
+  "version": "1.4.0.1",
   "komari": ">=1.4.3",
   "entry": "script.js",
   "permissions": {

@@ -2750,7 +2750,7 @@
     pendingPluginVersion="";installPluginUpdate.hidden=true;
     try{
       const result=await postAction({action:"plugin.update.check"});
-      if(result.updateAvailable&&/^\d+\.\d+\.\d+$/.test(result.latestVersion)){pendingPluginVersion=result.latestVersion;installPluginUpdate.textContent="安装 v"+pendingPluginVersion;installPluginUpdate.hidden=false;}
+      if(result.updateAvailable&&/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(result.latestVersion)){pendingPluginVersion=result.latestVersion;installPluginUpdate.textContent="安装 v"+pendingPluginVersion;installPluginUpdate.hidden=false;}
       setStatus("pluginUpdateStatus",pluginUpdateStatusMessage(result),"success");
     }catch(error){setStatus("pluginUpdateStatus",error.message||"无法检查更新。","error");}
   });
