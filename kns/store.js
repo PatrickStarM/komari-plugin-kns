@@ -25,7 +25,7 @@ function initialState() {
       publicBaseUrl: "",
       converterUrl: "",
       converterTarget: "clash",
-      oneboxScriptUrl: "https://raw.githubusercontent.com/liuarui/onebox/35aedf3afd27210da1a8fcaba22bab3b7566256f/install.sh",
+      oneboxScriptUrl: "https://raw.githubusercontent.com/PatrickStarM/onebox/v1.0.16.1/install.sh",
       oneboxScriptSha256: "7a147616413eaadb8ca4bfb07111c88bc0e429b3cfcaadaccdb07d6081a1ba4e",
       healthIntervalSeconds: 300,
       addressSyncIntervalSeconds: 60,

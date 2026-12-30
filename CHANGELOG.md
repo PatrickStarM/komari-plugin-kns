@@ -2,6 +2,12 @@
 
 This file records public releases. Private development history before the first public release is intentionally not included.
 
+## [1.4.1] - 2026-12-30 (PatrickStarM fork)
+
+- Fork wiring release based on upstream v1.4.0. Installer, self-update and source URLs now point to PatrickStarM/onebox v1.0.16.1 and PatrickStarM/komari-plugin-kns.
+- ipwho.is node-naming lookup is disabled so node IPs are not sent to a third party. Automatic names use the unknown-region prefix.
+- sing-box kernel upgrades are pinned to 1.14.12 (PINNED_KERNEL_VERSION) instead of latest.
+
 ## [1.4.0] - 2026-12-23
 
 - Pin OneBox `v1.0.16` (`90d8509c46c39fc2f41873b935d34f967c8103915eaa883226defbb813431c53`) and adapter `1.9.0`.
