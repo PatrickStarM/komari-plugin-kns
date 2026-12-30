@@ -524,7 +524,7 @@
       <section id="deployStep2" class="deploy-steps" hidden>
         <p class="muted">可选择多个协议。端口会按目标机器已有节点自动避开冲突；提交前仍由服务端逐台检查。</p>
         <div id="protocolOptions" class="deploy-protocols"></div>
-        <div class="grid"><label>节点名称（留空自动生成）<input id="instanceName" maxlength="80" placeholder="旗帜国家-机器名-协议-端口"><small class="small muted">自动命名时会通过 HTTPS 将机器公网 IP 发送到 ipwho.is 查询国家；查询失败使用“🌐未知地区”，不影响安装。填写自定义名称时不会查询。</small></label><label>连接入口<select id="entryMode"><option value="machine">使用机器的 IPv4 / IPv6 设置</option><option value="nat">公网地址 / NAT 转发</option></select></label></div>
+        <div class="grid"><label>节点名称（留空自动生成）<input id="instanceName" maxlength="80" placeholder="旗帜国家-机器名-协议-端口"><small class="small muted">自动命名不查询第三方地理服务，使用“🌐未知地区”前缀；可填写自定义名称。</small></label><label>连接入口<select id="entryMode"><option value="machine">使用机器的 IPv4 / IPv6 设置</option><option value="nat">公网地址 / NAT 转发</option></select></label></div>
         <label id="endpointHostField" hidden>订阅对外地址（公网 IP / 域名）<input id="endpointHost" placeholder="例如 203.0.113.10 或 node.example.com"><small class="small muted">此地址会用于所有已选机器；不同机器映射不同请分开安装。</small></label>
         <p id="natMappingHint" class="notice small" hidden>在每个协议的“高级参数”中填写公网外部端口。还需在路由器或云网络中配置：公网地址:外部端口/协议 → 机器地址:监听端口/协议。KNS 只记录映射并生成订阅，不会修改 NAT 转发或防火墙。</p>
         <p id="connectionPreview" class="notice small" aria-live="polite">选择机器和协议后显示连接地址预览。</p>
@@ -601,7 +601,7 @@
     <div class="card"><h2>审计日志</h2><p id="auditRetention" class="muted small"></p><div class="table-wrap"><table><thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>详情</th></tr></thead><tbody id="auditRows"></tbody></table></div><button id="auditOlder" type="button" hidden>加载更早记录</button></div>
     <div class="card"><h2>兼容性与运行限制</h2><p id="compatibility" class="muted">该插件依赖 Komari MoeJS 插件路由、定时任务、admin:listClients、common:getNodesLatestStatus、admin:exec 和 admin:getSpecificTaskResult。最终需在目标 Komari Server/Agent 版本实测。</p></div>
   </section>
-    <footer class="muted small"><span id="pluginVersionLabel">Komari KNS</span> · <a id="pluginSourceLink" href="https://github.com/liuarui/komari-plugin-kns" target="_blank" rel="noopener">源码</a> · <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3.0-only</a></footer>
+    <footer class="muted small"><span id="pluginVersionLabel">Komari KNS</span> · <a id="pluginSourceLink" href="https://github.com/PatrickStarM/komari-plugin-kns" target="_blank" rel="noopener">源码</a> · <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3.0-only</a></footer>
   </div>
 </main>
 <dialog id="profileDrawer" class="profile-drawer" aria-labelledby="profileDrawerTitle">
@@ -1741,9 +1741,9 @@
   }
 
   async function upgradeOneBoxKernel(machine) {
-    const values=await askOperation({title:"升级 sing-box 内核",description:"将这台探针的共享 sing-box Runtime 升级到最新稳定版。升级会备份内核与配置、校验新配置并短暂重启服务；失败时 OneBox 会尝试恢复旧内核、配置和原运行状态。若服务原本停止，升级后仍保持停止。该操作影响此探针上的全部 OneBox 节点。",focusConfirm:true,confirmLabel:"升级共享内核",danger:true});
+    const values=await askOperation({title:"升级 sing-box 内核",description:"将这台探针的共享 sing-box Runtime 升级到钉版 1.14.12。升级会备份内核与配置、校验新配置并短暂重启服务；失败时 OneBox 会尝试恢复旧内核、配置和原运行状态。若服务原本停止，升级后仍保持停止。该操作影响此探针上的全部 OneBox 节点。",focusConfirm:true,confirmLabel:"升级共享内核",danger:true});
     if(!values)return;
-    try{const result=await postAction({action:"runtime.kernel.update",machineUuid:machine.uuid,version:"latest",confirm:true,idempotencyKey:idempotencyKey()});setMachineStatus(machine.uuid,"内核升级任务已提交；机器上全部节点可能短暂重连。等待升级和服务状态核验。"+(result.job&&result.job.id?" 任务编号 "+result.job.id:""),"muted");await refresh();}
+    try{const result=await postAction({action:"runtime.kernel.update",machineUuid:machine.uuid,version:"1.14.12",confirm:true,idempotencyKey:idempotencyKey()});setMachineStatus(machine.uuid,"内核升级任务已提交；机器上全部节点可能短暂重连。等待升级和服务状态核验。"+(result.job&&result.job.id?" 任务编号 "+result.job.id:""),"muted");await refresh();}
     catch(error){setMachineStatus(machine.uuid,error.message,"error");}
   }
 
@@ -2515,7 +2515,7 @@
   }
   function renderPluginVersion(){
     const version=String((state&&state.pluginVersion)||"").trim();
-    const source=String((state&&state.sourceUrl)||("https://github.com/liuarui/komari-plugin-kns"+(version?"/tree/v"+version:"")));
+    const source=String((state&&state.sourceUrl)||("https://github.com/PatrickStarM/komari-plugin-kns"+(version?"/tree/v"+version:"")));
     const label=version?"Komari KNS v"+version:"Komari KNS（版本未知）";
     if($("runningVersion"))$("runningVersion").textContent=version?"当前运行版本 v"+version:"尚未读取到运行版本";
     if($("pluginVersionLabel"))$("pluginVersionLabel").textContent=label;

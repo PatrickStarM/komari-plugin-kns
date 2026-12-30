@@ -12,10 +12,12 @@ const PLUGIN_VERSION = require("../komari-plugin.json").version;
 
 const API = "/api/kns";
 const LEGACY_API = "/api/onebox-bridge";
-const SOURCE_URL = "https://github.com/liuarui/komari-plugin-kns/tree/v" + PLUGIN_VERSION;
-const INSTALLER_URL = "https://raw.githubusercontent.com/liuarui/onebox/v1.0.16/install.sh";
-const INSTALLER_SHA256 = "90d8509c46c39fc2f41873b935d34f967c8103915eaa883226defbb813431c53";
-const ONEBOX_SCRIPT_VERSION = "1.0.16";
+const SOURCE_URL = "https://github.com/PatrickStarM/komari-plugin-kns/tree/v" + PLUGIN_VERSION;
+const INSTALLER_URL = "https://raw.githubusercontent.com/PatrickStarM/onebox/v1.0.16.1/install.sh";
+const INSTALLER_SHA256 = "ecd3337c139e0c5be9b25fe8169365aa2201673e0cf18f408ef3a1fc206d5c42";
+const ONEBOX_SCRIPT_VERSION = "1.0.16.1";
+// PatrickStarM fork: sing-box kernel is pinned; bump deliberately after review.
+const PINNED_KERNEL_VERSION = "1.14.12";
 const ONEBOX_ADAPTER_VERSION = "1.9.0";
 const SUBSCRIPTION_RULES_VERSION = "kns-subscription-v7";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -841,6 +843,10 @@ function machineIpForGeo(machine, preferredAddress) {
 }
 
 async function machineCountry(machine, preferredAddress) {
+  // PatrickStarM fork: ipwho.is lookup disabled so node IPs are not sent
+  // to a third party for naming. Automatic names use the unknown-region
+  // prefix; rename instances manually if needed.
+  return null;
   const ip = machineIpForGeo(machine, preferredAddress);
   if (!ip) return null;
   const cached = machineGeoCache.get(ip);
@@ -1407,7 +1413,7 @@ function makeRemoteCommand(state, job, instance) {
       ...(job.action === "machine.import" ? { legacyTag: job.legacyTag } : {}),
     },
     ...(job.action === "runtime.script.update" ? { upgrade: { scriptSha256: INSTALLER_SHA256 } } : {}),
-    ...(job.action === "runtime.kernel.update" ? { upgrade: { version: job.requestedVersion || "latest" } } : {}),
+    ...(job.action === "runtime.kernel.update" ? { upgrade: { version: job.requestedVersion || PINNED_KERNEL_VERSION } } : {}),
     idempotencyKey: job.idempotencyKey,
     report: { callback: callbackUrl, oneTimeToken: job._callbackToken },
   };
@@ -1573,8 +1579,8 @@ function validateRuntimeCallback(job, body) {
     if (result.type !== "script_update" || result.version !== ONEBOX_SCRIPT_VERSION || result.scriptSha256 !== INSTALLER_SHA256 || !/^[0-9a-f]{64}$/.test(String(result.previousSha256 || "")) || typeof result.changed !== "boolean") fail("invalid_callback", "OneBox 管理脚本升级回调与固定产物不匹配。", 400);
     return { type: "script_update", version: ONEBOX_SCRIPT_VERSION, previousSha256: result.previousSha256, scriptSha256: INSTALLER_SHA256, changed: result.changed };
   }
-  if (result.type !== "kernel_update" || result.requestedVersion !== "latest" || !/^\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?$/.test(String(result.previousVersion || "")) || !/^\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?$/.test(String(result.singBoxVersion || "")) || !["active", "inactive"].includes(result.serviceState)) fail("invalid_callback", "sing-box 内核升级回调字段无效。", 400);
-  return { type: "kernel_update", requestedVersion: "latest", previousVersion: result.previousVersion, singBoxVersion: result.singBoxVersion, serviceState: result.serviceState };
+  if (result.type !== "kernel_update" || result.requestedVersion !== PINNED_KERNEL_VERSION || result.singBoxVersion !== PINNED_KERNEL_VERSION || !/^\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?$/.test(String(result.previousVersion || "")) || !/^\d+\.\d+\.\d+(?:[.-][A-Za-z0-9.-]+)?$/.test(String(result.singBoxVersion || "")) || !["active", "inactive"].includes(result.serviceState)) fail("invalid_callback", "sing-box 内核升级回调字段无效。", 400);
+  return { type: "kernel_update", requestedVersion: PINNED_KERNEL_VERSION, previousVersion: result.previousVersion, singBoxVersion: result.singBoxVersion, serviceState: result.serviceState };
 }
 
 function runtimeUpgradeMatches(job, status, operationResult) {
@@ -2058,7 +2064,7 @@ function createRuntimeUpgradeJob(state, req, action, machine, spec) {
   const job = {
     id: randomId("job"), action, state: "authorized", machineUuid: machine.uuid, machineName: machine.name,
     instanceId: "", protocol: "runtime", runtimeId: "onebox-main", idempotencyKey: safeText(spec.idempotencyKey, 256),
-    requestedVersion: action === "runtime.kernel.update" ? "latest" : "", expectedScriptSha256: action === "runtime.script.update" ? INSTALLER_SHA256 : "",
+    requestedVersion: action === "runtime.kernel.update" ? PINNED_KERNEL_VERSION : "", expectedScriptSha256: action === "runtime.script.update" ? INSTALLER_SHA256 : "",
     expectedScriptVersion: action === "runtime.script.update" ? ONEBOX_SCRIPT_VERSION : "", previousRuntimeStatus: machine.runtimeStatus || null,
     callbackTokenSalt: tokenRecord.salt, callbackTokenHash: tokenRecord.hash, _callbackToken: token,
     callback: null, taskId: "", createdAt: now(), updatedAt: now(), actor: safeText(((req.context || {}).principal || {}).username || "admin", 80),
@@ -2294,7 +2300,7 @@ async function handleAction(req, res) {
     try {
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
-      const response = await fetch("https://api.github.com/repos/liuarui/komari-plugin-kns/releases/latest", {
+      const response = await fetch("https://api.github.com/repos/PatrickStarM/komari-plugin-kns/releases/latest", {
         headers: { accept: "application/vnd.github+json", "user-agent": "komari-plugin-kns/" + current },
         signal: controller && controller.signal,
       });
@@ -2302,7 +2308,7 @@ async function handleAction(req, res) {
       if (!response || !response.ok) fail("update_check_failed", "无法检查更新：GitHub 返回 HTTP " + (response && response.status || "未知") + "。", 502);
       const payload = await response.json();
       latest = String(payload.tag_name || payload.name || "").replace(/^v/i, "");
-      latestUrl = String(payload.html_url || "https://github.com/liuarui/komari-plugin-kns/releases");
+      latestUrl = String(payload.html_url || "https://github.com/PatrickStarM/komari-plugin-kns/releases");
       publishedAt = String(payload.published_at || "");
       if (!latest) fail("update_check_failed", "无法检查更新：GitHub 未返回有效版本号。", 502);
     } catch (error) {
@@ -2893,8 +2899,8 @@ async function handleAction(req, res) {
     const scanAt = Date.parse(machine.discoveredAt || "");
     const hasOneBox = Array.isArray(machine.discoveredNodes) && machine.discoveredNodes.length > 0 || state.instances.some((item) => item.machineUuid === machine.uuid && !item.deletedAt);
     if (!hasOneBox || !Number.isFinite(scanAt) || Date.now() - scanAt > 30 * 60 * 1000) fail("runtime_scan_stale", "请先在 30 分钟内完成该探针的 OneBox 只读扫描，再发起升级。", 409);
-    const version = String(body.version || "latest");
-    if (action === "runtime.kernel.update" && version !== "latest") fail("invalid_upgrade_version", "KNS 仅支持升级到最新稳定版 sing-box。", 400);
+    const version = String(body.version || PINNED_KERNEL_VERSION);
+    if (action === "runtime.kernel.update" && version !== PINNED_KERNEL_VERSION) fail("invalid_upgrade_version", "KNS 仅支持升级到钉版 sing-box " + PINNED_KERNEL_VERSION + "。", 400);
     const idempotencyKey = safeText(body.idempotencyKey || "", 256);
     if (!idempotencyKey) fail("idempotency_key_required", "每次 OneBox 运行时升级都必须提供 idempotencyKey。", 400);
     const requestHash = crypto.createHash("sha256").update(JSON.stringify({ action, machineUuid: machine.uuid, target: action === "runtime.kernel.update" ? version : INSTALLER_SHA256 })).digest("hex");
@@ -2908,7 +2914,7 @@ async function handleAction(req, res) {
     if (conflict) fail("runtime_busy", "该探针的共享 OneBox Runtime 仍有未完成任务。", 409);
     const spec = { idempotencyKey, requestHash, version, twoFactorCode: body.twoFactorCode };
     const { job, params } = createRuntimeUpgradeJob(state, req, action, machine, spec);
-    audit(state, req, "runtime.upgrade.authorized", { jobId: job.id, action, machineUuid: machine.uuid, target: action === "runtime.kernel.update" ? "latest-stable" : INSTALLER_SHA256 });
+    audit(state, req, "runtime.upgrade.authorized", { jobId: job.id, action, machineUuid: machine.uuid, target: action === "runtime.kernel.update" ? PINNED_KERNEL_VERSION : INSTALLER_SHA256 });
     save(state);
     const submitted = await finishDispatch(job, params);
     return json(res, 202, { ok: !["failed", "cancelled"].includes(submitted.state), job: safeJob(submitted) });
@@ -3496,7 +3502,7 @@ async function downloadPluginUpdate(req, res) {
   const timer = controller ? setTimeout(() => controller.abort(), 30000) : null;
   const options = { headers: { accept: "application/vnd.github+json", "user-agent": "komari-plugin-kns/" + PLUGIN_VERSION }, signal: controller && controller.signal };
   try {
-    const latest = await fetch("https://api.github.com/repos/liuarui/komari-plugin-kns/releases/latest", options);
+    const latest = await fetch("https://api.github.com/repos/PatrickStarM/komari-plugin-kns/releases/latest", options);
     if (!latest || !latest.ok) fail("update_download_failed", "无法获取 GitHub 最新发布信息。", 502);
     const release = await latest.json();
     if (String(release.tag_name || "") !== "v" + version || release.draft || release.prerelease) fail("update_version_changed", "最新发布版本已变化，请重新检查更新。", 409);
@@ -3504,7 +3510,7 @@ async function downloadPluginUpdate(req, res) {
     const archive = assets.find((item) => item && item.name === "onebox-bridge.zip" && item.state === "uploaded");
     const checksumAsset = assets.find((item) => item && item.name === "onebox-bridge.zip.sha256" && item.state === "uploaded");
     if (!archive || !Number.isSafeInteger(archive.size) || archive.size < 4 || archive.size > 8 * 1024 * 1024 || !checksumAsset || !Number.isSafeInteger(checksumAsset.size) || checksumAsset.size < 1 || checksumAsset.size > 512) fail("update_package_invalid", "发布页的更新包或校验文件缺失，或大小无效。", 502);
-    const base = "https://github.com/liuarui/komari-plugin-kns/releases/download/v" + version + "/";
+    const base = "https://github.com/PatrickStarM/komari-plugin-kns/releases/download/v" + version + "/";
     const checksumResponse = await fetch(base + "onebox-bridge.zip.sha256", options);
     if (!checksumResponse || !checksumResponse.ok) fail("update_download_failed", "无法下载更新校验文件。", 502);
     const checksumText = await checksumResponse.text();
