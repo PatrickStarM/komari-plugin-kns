@@ -124,15 +124,17 @@ function protocolAllowedOnMachine(state, machineUuid, protocol, ignoreId, allowT
 }
 
 function parseSemver(value) {
-  const match = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(String(value || "").trim());
+  // PatrickStarM fork versions append a fourth segment to the upstream
+  // version (for example 1.4.0.1) so upstream merges stay traceable.
+  const match = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$/.exec(String(value || "").trim());
   if (!match) throw new Error("invalid_semver");
-  return [Number(match[1]), Number(match[2]), Number(match[3])];
+  return [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4] || 0)];
 }
 
 function compareSemver(left, right) {
   const a = parseSemver(left);
   const b = parseSemver(right);
-  for (let index = 0; index < 3; index += 1) {
+  for (let index = 0; index < 4; index += 1) {
     if (a[index] > b[index]) return 1;
     if (a[index] < b[index]) return -1;
   }
@@ -3494,7 +3496,7 @@ function registerAdmin(method, suffix, handler) {
 async function downloadPluginUpdate(req, res) {
   const version = String((req.query || {}).version || "");
   try {
-    if (!/^\d+\.\d+\.\d+$/.test(version) || compareSemver(version, PLUGIN_VERSION) <= 0) throw new Error("invalid_version");
+    if (!/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(version) || compareSemver(version, PLUGIN_VERSION) <= 0) throw new Error("invalid_version");
   } catch (_) { fail("invalid_update_version", "只能安装比当前版本新的正式版本。", 400); }
   if (maintenanceLock) fail("maintenance_in_progress", "KNS 正在执行数据维护，请稍后再更新。", 409);
   assertNoActiveJobs(getState(), "更新插件");
